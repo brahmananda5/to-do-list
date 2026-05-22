@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+  <!-- SEO Meta Tags -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+  <meta name="description"
+    content="Advanced JavaScript To-Do List Application with CRUD operations, local storage, filtering, and responsive design.">
+
+  <meta name="keywords"
+    content="ToDo App, JavaScript Project, CRUD App, Local Storage, Responsive Website">
+
+  <meta name="author" content="Brahmananda Gaonkar">
+
+  <title>Advanced To-Do App</title>
+
+  <style>
+
+    /* =========================
+       CSS VARIABLES
+    ========================== */
+
+    :root{
+      --primary:#2563eb;
+      --secondary:#38bdf8;
+      --dark:#0f172a;
+      --light:#f8fafc;
+      --card:#ffffff;
+      --text:#1e293b;
+      --shadow:0 8px 20px rgba(0,0,0,0.1);
+    }
+
+    body.dark-mode{
+      --light:#0f172a;
+      --card:#1e293b;
+      --text:#f8fafc;
+      --shadow:0 8px 20px rgba(255,255,255,0.05);
+    }
+
+    /* =========================
+       GLOBAL
+    ========================== */
+
+    *{
+      margin:0;
+      padding:0;
+      box-sizing:border-box;
+    }
+
+    body{
+      font-family:Arial, sans-serif;
+      background:var(--light);
+      color:var(--text);
+      transition:0.3s;
+      min-height:100vh;
+      display:flex;
+      justify-content:center;
+      align-items:center;
+      padding:20px;
+    }
+
+    /* =========================
+       MAIN CONTAINER
+    ========================== */
+
+    .todo-container{
+      width:100%;
+      max-width:700px;
+      background:var(--card);
+      padding:30px;
+      border-radius:20px;
+      box-shadow:var(--shadow);
+    }
+
+    .header{
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      flex-wrap:wrap;
+      gap:10px;
+    }
+
+    .header h1{
+      color:var(--primary);
+      font-size:2rem;
+    }
+
+    /* =========================
+       DARK MODE BUTTON
+    ========================== */
+
+    .theme-btn{
+      padding:10px 16px;
+      border:none;
+      background:var(--primary);
+      color:white;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:bold;
+    }
+
+    /* =========================
+       INPUT SECTION
+    ========================== */
+
+    .input-section{
+      margin-top:25px;
+      display:flex;
+      gap:10px;
+    }
+
+    .input-section input{
+      flex:1;
+      padding:14px;
+      border:1px solid #ccc;
+      border-radius:10px;
+      font-size:16px;
+    }
+
+    .input-section button{
+      padding:14px 20px;
+      border:none;
+      background:var(--primary);
+      color:white;
+      border-radius:10px;
+      cursor:pointer;
+      font-size:16px;
+      font-weight:bold;
+    }
+
+    .input-section button:hover{
+      background:#1d4ed8;
+    }
+
+    /* =========================
+       FILTER BUTTONS
+    ========================== */
+
+    .filters{
+      margin-top:20px;
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+
+    .filters button{
+      padding:10px 15px;
+      border:none;
+      background:#e2e8f0;
+      border-radius:8px;
+      cursor:pointer;
+      font-weight:bold;
+    }
+
+    .filters button:hover{
+      background:var(--secondary);
+    }
+
+    /* =========================
+       TASK LIST
+    ========================== */
+
+    .task-list{
+      margin-top:25px;
+      list-style:none;
+    }
+
+    .task-item{
+      background:var(--light);
+      padding:15px;
+      border-radius:12px;
+      margin-bottom:15px;
+      display:flex;
+      justify-content:space-between;
+      align-items:center;
+      gap:10px;
+      flex-wrap:wrap;
+      box-shadow:var(--shadow);
+    }
+
+    .task-text{
+      flex:1;
+      font-size:17px;
+    }
+
+    .completed{
+      text-decoration:line-through;
+      opacity:0.6;
+    }
+
+    /* =========================
+       TASK BUTTONS
+    ========================== */
+
+    .task-buttons{
+      display:flex;
+      gap:8px;
+      flex-wrap:wrap;
+    }
+
+    .task-buttons button{
+      padding:8px 12px;
+      border:none;
+      border-radius:8px;
+      cursor:pointer;
+      color:white;
+      font-weight:bold;
+    }
+
+    .complete-btn{
+      background:#16a34a;
+    }
+
+    .edit-btn{
+      background:#f59e0b;
+    }
+
+    .delete-btn{
+      background:#dc2626;
+    }
+
+    /* =========================
+       RESPONSIVE
+    ========================== */
+
+    @media(max-width:600px){
+
+      .input-section{
+        flex-direction:column;
+      }
+
+      .task-item{
+        flex-direction:column;
+        align-items:flex-start;
+      }
+
+      .task-buttons{
+        width:100%;
+      }
+
+    }
+
+  </style>
+
+</head>
+
+<body>
+
+  <!-- MAIN -->
+  <main class="todo-container">
+
+    <!-- HEADER -->
+    <div class="header">
+
+      <h1>Advanced To-Do App</h1>
+
+      <button class="theme-btn" id="themeToggle">
+        Dark Mode
+      </button>
+
+    </div>
+
+    <!-- INPUT -->
+    <section class="input-section">
+
+      <input
+        type="text"
+        id="taskInput"
+        placeholder="Enter a new task"
+        aria-label="Task Input"
+      >
+
+      <button id="addTaskBtn">
+        Add Task
+      </button>
+
+    </section>
+
+    <!-- FILTERS -->
+    <section class="filters">
+
+      <button onclick="filterTasks('all')">
+        All
+      </button>
+
+      <button onclick="filterTasks('active')">
+        Active
+      </button>
+
+      <button onclick="filterTasks('completed')">
+        Completed
+      </button>
+
+    </section>
+
+    <!-- TASK LIST -->
+    <ul class="task-list" id="taskList"></ul>
+
+  </main>
+
+  <!-- JAVASCRIPT -->
+  <script>
+
+    // =========================
+    // SELECT ELEMENTS
+    // =========================
+
+    const taskInput = document.getElementById("taskInput");
+
+    const addTaskBtn = document.getElementById("addTaskBtn");
+
+    const taskList = document.getElementById("taskList");
+
+    const themeToggle = document.getElementById("themeToggle");
+
+    // =========================
+    // LOCAL STORAGE
+    // =========================
+
+    let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+
+    // =========================
+    // SAVE TASKS
+    // =========================
+
+    function saveTasks(){
+
+      localStorage.setItem("tasks", JSON.stringify(tasks));
+
+    }
+
+    // =========================
+    // DISPLAY TASKS
+    // =========================
+
+    function displayTasks(filteredTasks = tasks){
+
+      taskList.innerHTML = "";
+
+      filteredTasks.forEach((task, index) => {
+
+        const li = document.createElement("li");
+
+        li.className = "task-item";
+
+        li.innerHTML = `
+
+          <span class="task-text ${task.completed ? 'completed' : ''}">
+            ${task.text}
+          </span>
+
+          <div class="task-buttons">
+
+            <button class="complete-btn" onclick="toggleComplete(${index})">
+              ${task.completed ? 'Undo' : 'Complete'}
+            </button>
+
+            <button class="edit-btn" onclick="editTask(${index})">
+              Edit
+            </button>
+
+            <button class="delete-btn" onclick="deleteTask(${index})">
+              Delete
+            </button>
+
+          </div>
+
+        `;
+
+        taskList.appendChild(li);
+
+      });
+
+    }
+
+    // =========================
+    // ADD TASK
+    // =========================
+
+    function addTask(){
+
+      const taskText = taskInput.value.trim();
+
+      if(taskText === ""){
+
+        alert("Please enter a task");
+
+        return;
+
+      }
+
+      tasks.push({
+
+        text: taskText,
+        completed: false
+
+      });
+
+      saveTasks();
+
+      displayTasks();
+
+      taskInput.value = "";
+
+    }
+
+    // =========================
+    // DELETE TASK
+    // =========================
+
+    function deleteTask(index){
+
+      tasks.splice(index,1);
+
+      saveTasks();
+
+      displayTasks();
+
+    }
+
+    // =========================
+    // TOGGLE COMPLETE
+    // =========================
+
+    function toggleComplete(index){
+
+      tasks[index].completed = !tasks[index].completed;
+
+      saveTasks();
+
+      displayTasks();
+
+    }
+
+    // =========================
+    // EDIT TASK
+    // =========================
+
+    function editTask(index){
+
+      const updatedTask = prompt(
+        "Edit your task",
+        tasks[index].text
+      );
+
+      if(updatedTask !== null){
+
+        tasks[index].text = updatedTask.trim();
+
+        saveTasks();
+
+        displayTasks();
+
+      }
+
+    }
+
+    // =========================
+    // FILTER TASKS
+    // =========================
+
+    function filterTasks(type){
+
+      if(type === "all"){
+
+        displayTasks(tasks);
+
+      }
+
+      else if(type === "active"){
+
+        const activeTasks = tasks.filter(task => !task.completed);
+
+        displayTasks(activeTasks);
+
+      }
+
+      else if(type === "completed"){
+
+        const completedTasks = tasks.filter(task => task.completed);
+
+        displayTasks(completedTasks);
+
+      }
+
+    }
+
+    // =========================
+    // DARK MODE
+    // =========================
+
+    themeToggle.addEventListener("click", () => {
+
+      document.body.classList.toggle("dark-mode");
+
+    });
+
+    // =========================
+    // EVENT LISTENER
+    // =========================
+
+    addTaskBtn.addEventListener("click", addTask);
+
+    // ENTER KEY SUPPORT
+    taskInput.addEventListener("keypress", function(event){
+
+      if(event.key === "Enter"){
+
+        addTask();
+
+      }
+
+    });
+
+    // =========================
+    // INITIAL DISPLAY
+    // =========================
+
+    displayTasks();
+
+  </script>
+
+</body>
+
+</html>
